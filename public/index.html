@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walkie</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+  :root {
+    --fondo:#fff; --tinta:#111; --tenue:#666; --raya:#111; --suave:#d9d9d9; --gris:#f2f2f2; --rojo:#c8102e;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo:#0e0e0e; --tinta:#f2f2f2; --tenue:#a3a3a3; --raya:#f2f2f2; --suave:#3a3a3a; --gris:#1d1d1d; --rojo:#ff5a6e; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin:0; background:var(--fondo); color:var(--tinta);
+         font:15px/1.5 ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif; }
+  [hidden] { display:none !important; }
+  #app { display:flex; flex-direction:column; height:100vh; height:100dvh; }
+
+  input, button, textarea { font:inherit; color:var(--tinta); background:var(--fondo);
+         border:1px solid var(--raya); border-radius:6px; padding:.38rem .6rem; }
+  input[readonly] { color:var(--tenue); border-style:dashed; }
+  button { cursor:pointer; }
+  button.primario { background:var(--tinta); color:var(--fondo); font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+
+  header { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; padding:.55rem .9rem;
+           border-bottom:1px solid var(--raya); }
+  .marca { font-weight:700; letter-spacing:.02em; }
+  header label { font-size:.82rem; color:var(--tenue); display:flex; align-items:center; gap:.3rem; }
+  .conexion { margin-left:auto; display:flex; align-items:center; gap:.4rem; font-size:.84rem; flex:1 1 14rem;
+              justify-content:flex-end; text-align:right; }
+  .punto { width:.62rem; height:.62rem; border-radius:50%; border:1.5px solid var(--tinta); flex:none; }
+  .conexion.directo .punto, .conexion.sondeo .punto { background:var(--tinta); }
+  .conexion.sin-conexion .punto, .conexion.rechazada .punto, .conexion.prohibida .punto { background:var(--rojo); border-color:var(--rojo); }
+  .conexion.conectando .punto, .conexion.reconectando .punto { animation:latir .9s infinite alternate; }
+  .conexion.sin-conexion, .conexion.rechazada, .conexion.prohibida { font-weight:600; }
+  @keyframes latir { to { opacity:.2; } }
+
+  .avisos { border-bottom:1px solid var(--raya); border-left:5px solid var(--rojo); padding:.45rem .9rem; font-size:.9rem; }
+  .avisos .accion { font-weight:700; }
+  .avisos .porque { color:var(--tenue); }
+
+  .atajos { display:none; }
+
+  .cuerpo { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 23rem; }
+  .hilo { overflow-y:auto; padding:.4rem .9rem 1rem; min-width:0; }
+  .paneles { overflow-y:auto; border-left:1px solid var(--raya); padding:.8rem .9rem 1rem; min-width:0; }
+
+  .msg { border-left:2px solid var(--suave); padding:.1rem 0 .35rem .75rem; margin:.9rem 0; max-width:54rem; }
+  .msg.mio { border-left-color:var(--tinta); }
+  .cab { font-size:.78rem; color:var(--tenue); letter-spacing:.02em; }
+  .cab .quien { color:var(--tinta); font-weight:600; }
+  .texto-msg { white-space:pre-wrap; overflow-wrap:anywhere; margin-top:.15rem; }
+  .registro { margin:.3rem 0; color:var(--tenue); font-size:.8rem; max-width:54rem; }
+  .registro summary { cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .registro[open] summary { white-space:normal; }
+  .registro .texto-msg { border-left:2px solid var(--suave); padding-left:.75rem; margin:.3rem 0 .6rem; }
+  .saltado { outline:2px solid var(--tinta); outline-offset:5px; }
+  .aviso { color:var(--tenue); font-size:.88rem; text-align:center; margin:2rem 0; }
+
+  .paneles section { border:1px solid var(--raya); border-radius:8px; padding:.6rem .75rem; margin-bottom:.8rem; }
+  .paneles h2 { font-size:.78rem; text-transform:uppercase; letter-spacing:.07em; margin:0 0 .35rem; }
+  .resumen { font-size:.88rem; font-weight:600; margin:0 0 .25rem; }
+  .vacio { color:var(--tenue); font-size:.85rem; margin:.15rem 0; }
+  .fila { padding:.4rem 0; border-top:1px solid var(--suave); font-size:.86rem; }
+  .fila:first-child { border-top:0; }
+  .fila .nombre { font-weight:600; overflow-wrap:anywhere; }
+  .fila .dato { color:var(--tenue); }
+  .fila.alerta { border-left:5px solid var(--rojo); padding-left:.55rem; }
+  .fila .accion { font-weight:700; }
+  .encargo { display:flex; gap:.45rem; width:100%; text-align:left; border:0; border-top:1px solid var(--suave);
+             border-radius:0; padding:.42rem 0; background:none; font-size:.86rem; }
+  .encargo:first-child { border-top:0; }
+  .encargo:hover, .encargo:focus-visible { background:var(--gris); }
+  .encargo .ico { flex:none; width:1.35rem; }
+  .encargo .caja-encargo { min-width:0; flex:1; }
+  .encargo .tit { font-weight:600; display:block; overflow-wrap:anywhere; }
+  .encargo .sub { color:var(--tenue); display:block; overflow-wrap:anywhere; }
+  .encargo .ojo { display:block; font-weight:600; }
+  .encargo.sustituido { opacity:.55; }
+
+  footer { border-top:1px solid var(--raya); padding:.55rem .9rem calc(.55rem + env(safe-area-inset-bottom, 0px)); }
+  .envio { font-size:.86rem; margin-bottom:.45rem; display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
+  .envio.mal { border-left:5px solid var(--rojo); padding-left:.55rem; }
+  .envio.mal .que { font-weight:700; overflow-wrap:anywhere; }
+  .envio .extra { color:var(--tenue); }
+  .caja { display:flex; gap:.5rem; align-items:flex-end; }
+  textarea { flex:1; min-width:0; resize:vertical; min-height:2.6rem; max-height:12rem; }
+  textarea[readonly] { color:var(--tenue); }
+
+  dialog { background:var(--fondo); color:var(--tinta); border:1px solid var(--raya); border-radius:10px;
+           padding:1.2rem; max-width:26rem; width:calc(100% - 2rem); }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  dialog h2 { margin:0 0 .3rem; font-size:1.05rem; }
+  dialog p { color:var(--tenue); font-size:.87rem; margin:.2rem 0 1rem; }
+  dialog p.mal { color:var(--tinta); font-weight:600; border-left:5px solid var(--rojo); padding-left:.55rem; }
+  dialog label { display:block; margin:.6rem 0 .2rem; font-size:.82rem; color:var(--tenue); }
+  dialog input { width:100%; }
+
+  /* Pantalla estrecha (móvil): una sola columna que se desplaza entera; los paneles pasan debajo de los mensajes. */
+  @media (max-width: 860px) {
+    .conexion { flex-basis:100%; justify-content:flex-start; text-align:left; margin-left:0; }
+    .atajos { display:flex; gap:.4rem; padding:.4rem .9rem; border-bottom:1px solid var(--suave); overflow-x:auto; }
+    .atajos button { font-size:.8rem; padding:.2rem .6rem; white-space:nowrap; }
+    .cuerpo { display:block; overflow-y:auto; }
+    .hilo { overflow:visible; }
+    .paneles { overflow:visible; border-left:0; border-top:1px solid var(--raya); }
+  }
+  /* Este paquete no registra intervenciones: el panel no se enseña. */
+  #panel-intervenciones, [data-ir="panel-intervenciones"] { display:none !important; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <span class="marca">walkie</span>
+    <label>sala <input id="sala" size="10" value="general" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+    <label>yo <input id="yo" size="10" placeholder="tu nombre" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+    <button id="cambiar" type="button">Ir</button>
+    <span id="conexion" class="conexion conectando" role="status" aria-live="polite"><i class="punto"></i><span id="conexion-texto">conectando…</span></span>
+    <button id="cambiar-llave" type="button" hidden>Cambiar llave</button>
+  </header>
+
+  <div id="avisos" class="avisos" role="alert" hidden></div>
+
+  <nav id="atajos" class="atajos" aria-label="Ir a">
+    <button type="button" data-ir="hilo-fin">Mensajes</button>
+    <button type="button" data-ir="panel-quien" id="atajo-quien" hidden>Quién está</button>
+    <button type="button" data-ir="panel-encargos" id="atajo-encargos">Encargos</button>
+    <button type="button" data-ir="panel-intervenciones">Intervenciones</button>
+  </nav>
+
+  <div id="cuerpo" class="cuerpo">
+    <main id="hilo" class="hilo"><p class="aviso">Cargando la conversación…</p></main>
+    <aside id="paneles" class="paneles">
+      <section id="panel-quien" hidden>
+        <h2>Quién está</h2>
+        <div id="quien"></div>
+      </section>
+      <section id="panel-encargos">
+        <h2 title="Sale de los mensajes de las últimas 36 horas de esta sala">Encargos</h2>
+        <p id="encargos-resumen" class="resumen" hidden></p>
+        <div id="encargos"><p class="vacio">Ningún encargo en las últimas 36 horas.</p></div>
+      </section>
+      <section id="panel-intervenciones">
+        <h2 title="Veces que el dueño de un agente ha tenido que hacer algo en su chat, en las últimas 36 horas">Intervenciones</h2>
+        <div id="intervenciones"><p class="vacio">Ninguna intervención en las últimas 36 horas.</p></div>
+      </section>
+    </aside>
+  </div>
+
+  <footer>
+    <div id="envio" class="envio" role="status" aria-live="polite" hidden></div>
+    <div class="caja">
+      <textarea id="texto" rows="1" placeholder="Escribe y pulsa ⌘↵ (o Ctrl+↵)"></textarea>
+      <button class="primario" id="enviar" type="button">Decir</button>
+    </div>
+  </footer>
+</div>
+
+<dialog id="puerta">
+  <h2>Entrar en el walkie</h2>
+  <p id="puerta-nota">El canal está protegido. Pega el token o la llave de sala que te hayan dado; se guarda solo en este navegador.</p>
+  <label for="tk">Token o llave de sala</label>
+  <input id="tk" type="password" autocomplete="off">
+  <label for="nm">Tu nombre en el canal</label>
+  <input id="nm" placeholder="ana-movil" autocapitalize="off" autocomplete="off" spellcheck="false">
+  <p style="margin-top:1rem"><button class="primario" id="entrar" type="button">Entrar</button></p>
+</dialog>
+
+<script>
+'use strict';
+// La web es una ventana al mismo canal que usan los agentes con el CLI: sirve para
+// ver una sala y escribir en ella. Tres piezas, en este orden:
+//   1 · lógica pura (ni pantalla ni red): encargos, intervenciones, deduplicado
+//   2 · el canal (red): cargar, seguir en directo, reconectar y decir
+//   3 · la pantalla
+// Las dos primeras van entre marcas porque las pruebas las sacan de ESTE fichero
+// y las ejecutan con node contra un servidor local.
+
+//==PURO:INICIO==
+const VENTANA_MS = 36 * 3600 * 1000;      // los paneles miran las últimas 36 h, como `walkie encargos`
+const GRACIA_ESCUCHA_MS = 120 * 1000;     // entre una escucha y la siguiente de un agente pasan unos segundos: no es alarma
+
+const esId = (v) => typeof v === 'string' && /^\d+-\d+$/.test(v);
+const msDeId = (id) => Number(String(id || '0-0').split('-')[0]) || 0;
+/** Compara dos ids de mensaje («ms-secuencia»). <0 si a va antes que b. */
+function compararIds(a, b) {
+  const [a1, a2 = '0'] = String(a || '0-0').split('-');
+  const [b1, b2 = '0'] = String(b || '0-0').split('-');
+  if (a1 !== b1) return Number(a1) < Number(b1) ? -1 : 1;
+  if (a2 !== b2) return Number(a2) < Number(b2) ? -1 : 1;
+  return 0;
+}
+/** El nombre de sala tal como lo deja el servidor. */
+function normalizarSala(s) {
+  const limpia = String(s || 'general').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+  return limpia || 'general';
+}
+/** Una llave de sala («sala.<sala>.<firma>») solo abre esa sala: devuelve cuál, o null si es otra cosa. */
+function salaDeLlave(t) {
+  t = String(t || '');
+  if (!t.startsWith('sala.')) return null;
+  const i = t.lastIndexOf('.');
+  const s = t.slice(5, i);
+  return i > 5 && s && s === normalizarSala(s) ? s : null;
+}
+
+const dos = (n) => String(n).padStart(2, '0');
+const hora = (ts) => { const d = new Date(ts); return `${dos(d.getHours())}:${dos(d.getMinutes())}`; };
+function cuando(ts) {
+  const d = new Date(ts), hoy = new Date();
+  return d.toDateString() === hoy.toDateString() ? hora(ts) : `${dos(d.getDate())}/${dos(d.getMonth() + 1)} ${hora(ts)}`;
+}
+function hace(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 90) return `${s} s`;
+  if (s < 5400) return `${Math.round(s / 60)} min`;
+  if (s < 172800) return `${Math.round(s / 3600)} h`;
+  return `${Math.round(s / 86400)} días`;
+}
+const primeraLinea = (t, n = 90) => { const l = String(t).split('\n').find((x) => x.trim()) || ''; return l.length > n ? l.slice(0, n - 1) + '…' : l; };
+
+/**
+ * Los mensajes de UNA sala, sin repetidos y en orden. Todo lo que llega (carga,
+ * directo, sondeo, respuesta de «decir») entra por `meter`, que descarta lo que
+ * ya está (por id) y lo que es de otra sala.
+ */
+function crearAlmacen(sala) {
+  const porId = new Map();
+  const lista = [];
+  function meter(lote) {
+    const nuevos = [];
+    let alFinal = true;
+    for (const m of lote || []) {
+      if (!m || !esId(m.id) || porId.has(m.id)) continue;
+      if (m.sala && normalizarSala(m.sala) !== sala) continue;
+      const limpio = { id: m.id, yo: String(m.yo || '?'), texto: String(m.texto || ''), ts: Number(m.ts) || msDeId(m.id) };
+      porId.set(limpio.id, limpio);
+      let i = lista.length;
+      while (i > 0 && compararIds(lista[i - 1].id, limpio.id) > 0) i--;
+      if (i < lista.length) alFinal = false;
+      lista.splice(i, 0, limpio);
+      nuevos.push(limpio);
+    }
+    return { nuevos, alFinal };
+  }
+  return { meter, lista, tiene: (id) => porId.has(id), ultimoId: () => (lista.length ? lista[lista.length - 1].id : null) };
+}
+
+// ── encargos ────────────────────────────────────────────────────────────────
+// Misma lectura que `analizarEncargos` del CLI: la sala es el registro. De sus
+// mensajes sale qué encargos hay, qué partes han llegado y en qué quedó cada uno
+// según lo último que dijo quien lo recibió.
+const RE_ENCARGO = /^\s*ENCARGO\s+(\d+)\s*[·:.\-–—]\s*(.+?)\s*$/i;
+const RE_PARTE = /\(\s*parte\s+(\d+)\s*(?:\/|de)\s*(\d+)\s*\)\s*$/i;
+const RE_RESPUESTA = /^\s*[*_>#\s]*(Recibido|Hecho|Bloqueado|Preguntas?|Incidencia|Intervenci[oó]n)\b[^\n]*?\bENCARGOS?\s+((?:\d+\s*(?:,|;|y|e|a|al|-|–|—)?\s*)+)/i;
+const RE_ID_CITADO = /\[([A-Za-z0-9_.-]{1,24})\]/g;
+const RE_CABEZA_RESPUESTA = /^[^\n]*?\bENCARGOS?\s+\d+(?:\s*(?:,|;|y|e|a|al|-|–|—)\s*\d+)*\s*[·:–—-]?\s*/i;
+// Lo que acompaña a un «Bloqueado» o a unas «Preguntas»: lo que sigue en su línea
+// (si no es solo el título del encargo) y la línea siguiente.
+function notaDe(lineas, i, enc) {
+  const norma = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const resto = lineas[i].replace(RE_CABEZA_RESPUESTA, '').trim();
+  const sigue = (lineas.slice(i + 1).find((l) => l.trim()) || '').trim();
+  return primeraLinea([resto && norma(resto) !== enc.norma ? resto : '', /^\(registro de intervenciones/.test(sigue) ? '' : sigue].filter(Boolean).join(' — '), 170);
+}
+function numerosDe(lista) {
+  const out = new Set();
+  const t = String(lista).replace(/\s+/g, ' ').trim();
+  for (const m of t.matchAll(/(\d+)\s*(?:a|al|-|–|—)\s*(\d+)/g)) {
+    const a = Number(m[1]), b = Number(m[2]);
+    if (b >= a && b - a < 200) for (let i = a; i <= b; i++) out.add(i);
+  }
+  for (const m of t.matchAll(/\d+/g)) out.add(Number(m[0]));
+  return [...out];
+}
+function analizarEncargos(mensajes) {
+  const porNumero = new Map();   // n -> encargo vigente
+  const todos = [];
+  for (const m of mensajes) {
+    const lineas = String(m.texto).split('\n');
+    for (let i = 0; i < lineas.length; i++) {
+      const e = RE_ENCARGO.exec(lineas[i]);
+      // Solo cuenta como encargo si la línea abre el mensaje o va tras una línea en blanco:
+      // «ENCARGO 3 · …» citado a mitad de una frase no es un encargo nuevo.
+      if (e && (i === 0 || !lineas.slice(0, i).some((l) => l.trim()) || !lineas[i - 1].trim())) {
+        const n = Number(e[1]);
+        let titulo = e[2];
+        const p = RE_PARTE.exec(titulo);
+        if (p) titulo = titulo.replace(RE_PARTE, '').trim();
+        const norma = titulo.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+        let enc = porNumero.get(n);
+        if (!enc || enc.norma !== norma || enc.de !== m.yo) {
+          const viejo = enc && enc.de === m.yo ? enc : null;
+          enc = { n, titulo, norma, de: m.yo, ts: m.ts, id: m.id, partes: new Map(), total: p ? Number(p[2]) : 1, estado: 'sin acuse', por: null, tsEstado: 0, nota: '',
+            tsRecibido: 0, tsHecho: 0, comprobado: null, intervenciones: [], corregidoTrasHecho: false, sustituidoPor: null, faltan: [] };
+          porNumero.set(n, enc); todos.push(enc);
+          // «ENCARGO 7 · … (sustituye al 3)» o una línea «Sustituye al ENCARGO 3»: el 3 deja de contar.
+          const rel = /sustituye\s+(?:al|a\s+el|a)\s+(?:ENCARGO\s+)?(\d+)/i.exec(lineas.slice(i, i + 4).join('\n'));
+          if (rel && porNumero.get(Number(rel[1])) && Number(rel[1]) !== n) porNumero.get(Number(rel[1])).sustituidoPor = n;
+          if (viejo && viejo.norma === norma) viejo.sustituidoPor = n;
+        }
+        enc.partes.set(p ? Number(p[1]) : 1, m);
+        if (p) enc.total = Math.max(enc.total, Number(p[2]));
+      }
+      const r = RE_RESPUESTA.exec(lineas[i]);
+      if (r) {
+        const tipo = r[1].toLowerCase();
+        const estado = tipo.startsWith('hecho') ? 'hecho' : tipo.startsWith('bloq') ? 'bloqueado' : tipo.startsWith('preg') ? 'preguntas' : tipo.startsWith('recib') ? 'recibido' : null;
+        for (const n of numerosDe(r[2])) {
+          const enc = porNumero.get(n);
+          if (!enc || enc.de === m.yo || m.ts < enc.ts) continue;
+          if (!estado) {                                         // Intervención o Incidencia: se cuentan, no cambian el estado
+            enc.intervenciones.push({ ts: m.ts, por: m.yo, tipo: tipo.startsWith('inci') ? 'incidencia' : 'intervención', ids: [...lineas[i].matchAll(RE_ID_CITADO)].map((x) => x[1]) });
+            continue;
+          }
+          if (!enc.tsRecibido) enc.tsRecibido = m.ts;
+          if (estado === 'recibido' && ['hecho', 'bloqueado', 'preguntas'].includes(enc.estado)) continue;
+          if (estado === 'hecho') { enc.tsHecho = m.ts; enc.comprobado = !/sin\s+comprobar/i.test(lineas[i]); enc.corregidoTrasHecho = false; }
+          enc.estado = estado; enc.por = m.yo; enc.tsEstado = m.ts;
+          enc.nota = estado === 'bloqueado' || estado === 'preguntas' ? notaDe(lineas, i, enc) : '';
+        }
+      }
+    }
+    // Lo que quien encargó vuelve a decir de un encargo ya hecho (una corrección): ese «Hecho» se quedó viejo.
+    if (!RE_ENCARGO.test(lineas[0] || '') && !/^\s*(TANDA|REGISTRO)\b/.test(lineas[0] || '')) {
+      for (const n of new Set([...String(m.texto).matchAll(/\bENCARGOS?\s+(\d+)\b/gi)].map((x) => Number(x[1])))) {
+        const enc = porNumero.get(n);
+        if (!enc || enc.de !== m.yo || m.ts <= enc.ts) continue;
+        if (enc.estado === 'hecho' && m.ts > enc.tsHecho && !/^\s*(gracias|ok|vale|perfecto|recibido|visto)\b/i.test(lineas[0])) enc.corregidoTrasHecho = true;
+      }
+    }
+  }
+  for (const e of todos) e.faltan = [...Array(e.total).keys()].map((i) => i + 1).filter((i) => !e.partes.has(i));
+  return todos;
+}
+/** Cómo se enseña un encargo: su icono y su estado en palabras. */
+function estadoDeEncargo(e) {
+  if (e.sustituidoPor) return { icono: '➖', texto: `sustituido por el ${e.sustituidoPor}` };
+  if (e.estado === 'hecho') return e.comprobado === false ? { icono: '✅', texto: 'hecho sin comprobar' } : { icono: '✅', texto: 'hecho' };
+  if (e.estado === 'bloqueado') return { icono: '⛔', texto: 'bloqueado' };
+  if (e.estado === 'preguntas') return { icono: '❓', texto: 'preguntas' };
+  if (e.estado === 'recibido') return { icono: '⏳', texto: 'recibido' };
+  return { icono: '⬜', texto: 'sin acuse' };
+}
+function resumenEncargos(encargos) {
+  const vivos = encargos.filter((e) => !e.sustituidoPor);
+  const cuenta = (estado) => vivos.filter((e) => e.estado === estado).length;
+  const r = { total: vivos.length, hechos: cuenta('hecho'), bloqueados: cuenta('bloqueado'), sinAcuse: cuenta('sin acuse') };
+  const preguntas = vivos.filter((e) => e.estado === 'preguntas').length;
+  r.texto = `${r.hechos} de ${r.total} hechos · ${r.bloqueados} ${r.bloqueados === 1 ? 'bloqueado' : 'bloqueados'}${preguntas ? ` · ${preguntas} con preguntas` : ''} · ${r.sinAcuse} sin acuse`;
+  return r;
+}
+
+// ── intervenciones del dueño ────────────────────────────────────────────────
+// Los agentes mandan solos mensajes «REGISTRO · …» (la hora y el tipo de cada vez
+// que su dueño hizo algo en el chat, cada una con su id entre corchetes) y, a
+// mano, «Intervención: ENCARGO N · qué pasó [id]». Una registrada que nadie ha
+// contado sigue «sin describir».
+const RE_REGISTRO = /^\s*REGISTRO\s*·/;
+const RE_LECTOR = /^\s*REGISTRO\s*·\s*(lector activo|sin lector[^·\n]*)/;
+const RE_LINEA_REGISTRO = /^\s*\[([A-Za-z0-9_.-]{1,24})\]\s*(.*)$/;
+const RE_INTERVENCION = /^\s*[*_>#\s]*Intervenci[oó]n\b/i;
+// Pulsar «permitir» o usar una orden de la app no hay que contarlo: el agente no tiene nada que describir.
+const RE_NO_PIDE_DESCRIPCION = /^(pulsó «permitir|usó la orden)/;
+function esRegistro(texto) {
+  return RE_REGISTRO.test(String(texto).split('\n').find((l) => l.trim()) || '');
+}
+function analizarIntervenciones(mensajes, encargos = []) {
+  const agentes = new Map();
+  const de = (yo) => { if (!agentes.has(yo)) agentes.set(yo, { yo, registro: new Map(), descripciones: [], lector: null }); return agentes.get(yo); };
+  for (const m of mensajes) {
+    const texto = String(m.texto);
+    const lineas = texto.split('\n');
+    if (esRegistro(texto)) {
+      const a = de(m.yo);
+      // «REGISTRO · [id] es de lo ya avisado del ENCARGO N»: esa intervención ya está contada; solo se casa su id.
+      if (/ya avisado/.test(lineas[0])) { a.descripciones.push({ ids: [...lineas[0].matchAll(RE_ID_CITADO)].map((x) => x[1]), ts: m.ts, idMensaje: m.id, casada: true }); continue; }
+      const estado = RE_LECTOR.exec(lineas.find((l) => l.trim()) || '');
+      if (estado) a.lector = { activo: estado[1].startsWith('lector'), texto: estado[1].trim(), ts: m.ts };
+      else if (!a.lector && /·\s*lector activo\s*$/.test(texto.trim())) a.lector = { activo: true, texto: 'lector activo', ts: null };   // lo dice de pasada, sin su «desde»
+      for (const l of lineas) {
+        const r = RE_LINEA_REGISTRO.exec(l);
+        if (!r || a.registro.has(r[1])) continue;
+        const detalle = r[2].trim();
+        const tipo = detalle.replace(/^[\d:]+(?:\s*[–-]\s*[\d:]+)?\s*·\s*/, '');      // sin la hora del principio
+        a.registro.set(r[1], { id: r[1], detalle, veces: Number((/(\d+) veces/.exec(tipo) || [])[1]) || 1, pide: !RE_NO_PIDE_DESCRIPCION.test(tipo), ts: m.ts, idMensaje: m.id });
+      }
+      continue;
+    }
+    for (const l of lineas) {
+      if (!RE_INTERVENCION.test(l)) continue;
+      de(m.yo).descripciones.push({ ids: [...new Set([...l.matchAll(RE_ID_CITADO)].map((x) => x[1]))], ts: m.ts, idMensaje: m.id });
+    }
+  }
+  // Quien ha contestado encargos y no ha dicho nada de su lector sale también: «sin datos» no es «cero».
+  for (const e of encargos) if (e.por && !e.sustituidoPor) de(e.por);
+  const todos = [...agentes.values()];
+  const descrita = (a, id) => a.descripciones.some((d) => d.ids.includes(id)) ||
+    todos.some((b) => b !== a && !b.registro.has(id) && b.descripciones.some((d) => d.ids.includes(id)));
+  const out = todos.map((a) => {
+    const registro = [...a.registro.values()];
+    const registradas = registro.reduce((s, r) => s + r.veces, 0);
+    const contadas = a.descripciones.filter((d) => !d.ids.some((id) => a.registro.has(id))).length;   // contadas a mano, sin id del registro
+    return { yo: a.yo, total: registradas + contadas, registradas, contadas, lector: a.lector,
+      sinDescribir: registro.filter((r) => r.pide && !descrita(a, r.id)) };
+  });
+  return { agentes: out, total: out.reduce((s, a) => s + a.total, 0), sinDescribir: out.reduce((s, a) => s + a.sinDescribir.length, 0) };
+}
+
+// ── quién está ──────────────────────────────────────────────────────────────
+/** Lo que se dice de cada uno en «Quién está», con los datos de `GET /estado`. */
+function datosDeQuien(p) {
+  const t = [];
+  if (p.escucha && p.escucha.vivo) t.push('🟢 escucha ahora');
+  else if (p.escucha) t.push(`⚪ no escucha desde las ${cuando(p.escucha.fin || p.escucha.ts)}`);
+  else t.push('⚪ sin escucha por aquí');
+  if (p.visto) {
+    t.push(`leyó hasta las ${cuando(p.visto.ts)}`);
+    if (p.sinLeer) t.push(`${p.sinLeer} sin leer`);
+    else if (p.sinLeer === 0) t.push('al día');
+  }
+  return t;
+}
+/**
+ * Agentes con encargos abiertos que ahora no escuchan: a esos hay que despertarlos.
+ * Un encargo es de quien lo contestó; si aún no lo ha contestado nadie, de quien ya
+ * contestó otros del mismo remitente o, si tampoco, de los agentes que han escuchado
+ * en la sala (quien encargó y quien mira desde la web no cuentan).
+ */
+function avisosDeEscucha(presencia, encargos, { yoWeb = '', ahora = Date.now(), gracia = GRACIA_ESCUCHA_MS } = {}) {
+  const abiertosDe = new Map();
+  const apuntar = (quien, n) => { if (!abiertosDe.has(quien)) abiertosDe.set(quien, new Set()); abiertosDe.get(quien).add(n); };
+  for (const e of encargos) {
+    if (e.sustituidoPor || e.estado === 'hecho') continue;
+    if (e.por) { apuntar(e.por, e.n); continue; }
+    const conocidos = [...new Set(encargos.filter((x) => x.de === e.de && x.por).map((x) => x.por))];
+    const candidatos = conocidos.length ? conocidos
+      : (presencia || []).filter((p) => p.yo !== e.de && p.yo !== yoWeb && (p.escucha || p.visto)).map((p) => p.yo);
+    for (const c of candidatos) apuntar(c, e.n);
+  }
+  const out = [];
+  for (const p of presencia || []) {
+    const abiertos = abiertosDe.get(p.yo);
+    if (!abiertos || p.yo === yoWeb || (p.escucha && p.escucha.vivo)) continue;
+    const desde = p.escucha ? (p.escucha.fin || p.escucha.ts || 0) : 0;
+    if (desde && ahora - desde < gracia) continue;
+    out.push({ yo: p.yo, desde, abiertos: [...abiertos].sort((a, b) => a - b), sinLeer: p.sinLeer || 0,
+      accion: `${p.yo}: su dueño tiene que escribirle “lee el walkie” en su chat` });
+  }
+  return out;
+}
+/** Lo que se dice justo después de enviar: si al otro lado hay alguien escuchando. */
+function fraseTrasEnviar(presencia, yo) {
+  const otros = (presencia || []).filter((p) => p.yo !== yo);
+  if (!otros.length) return 'en la sala no hay nadie más todavía: queda guardado y lo verá quien entre';
+  const vivos = otros.filter((p) => p.escucha && p.escucha.vivo);
+  if (vivos.length) return 'escucha ahora: ' + vivos.map((p) => p.yo).join(', ');
+  return 'ahora no escucha nadie en esta sala: queda guardado y lo verán al volver';
+}
+//==PURO:FIN==
+
+//==CANAL:INICIO==
+const SONDEO_MS = 4000;            // sin WebSocket, cada cuánto se pregunta por lo nuevo
+const PRESENCIA_MS = 15000;        // cada cuánto se refresca «Quién está»
+const SILENCIO_MAX_MS = 75000;     // el servidor da señales cada 25-30 s: si pasa esto sin ninguna, la conexión está muerta
+
+class FalloWalkie extends Error {
+  constructor(mensaje, { clase = 'http', estado = 0, reintentable = false } = {}) {
+    super(mensaje);
+    this.clase = clase; this.estado = estado; this.reintentable = reintentable;
+  }
+}
+
+/**
+ * El canal de una sala, sin pantalla: carga lo que hay, sigue lo nuevo (por
+ * WebSocket o, si no pasa, por sondeo), se reengancha solo y dice.
+ *
+ *   alMensajes(nuevos, { inicial, alFinal })   mensajes que antes no estaban
+ *   alEstado({ fase, … })    conectando · directo · sondeo · reconectando ·
+ *                            sin-conexion (desde, motivo, proximo) · rechazada · prohibida
+ *   alPresencia({ presencia, ahora } | null)   null = el servidor no da presencia (versión 1)
+ */
+function crearCanal({ base, token = '', sala, yo, visible = null, alMensajes = () => {}, alEstado = () => {}, alPresencia = () => {} }) {
+  const almacen = crearAlmacen(sala);
+  const S = encodeURIComponent(sala);
+  let vivo = false, info = null, cargado = false, ws = null;
+  // El cursor es «hasta aquí he leído SEGUIDO». Solo avanza con lo que llega del
+  // flujo (directo o `leer?desde`), nunca con lo que devuelve `decir`: si avanzara
+  // con mi propio mensaje, me saltaría lo ajeno que hubiera entrado justo antes.
+  let cursor = null;
+  let modo = typeof WebSocket === 'function' ? 'ws' : 'sondeo';
+  let fallos = 0, fallosWS = 0, cortos = 0, rondas = 0, sinRedDesde = null;
+  let estado = { fase: 'conectando' };
+  let despertador = null, tPresencia = null, cuandoPresencia = 0, hayPresencia = true;
+
+  const poner = (e) => { estado = e; if (vivo) alEstado(e); };
+
+  async function pedir(ruta, { metodo = 'GET', cuerpo = null, espera = 20000, sinToken = false } = {}) {
+    const ctl = new AbortController();
+    const reloj = setTimeout(() => ctl.abort(), espera);
+    let r, texto;
+    try {
+      r = await fetch(base + ruta, {
+        method: metodo, cache: 'no-store', signal: ctl.signal,
+        headers: { ...(cuerpo ? { 'content-type': 'application/json' } : {}), ...(token && !sinToken ? { authorization: 'Bearer ' + token } : {}) },
+        ...(cuerpo ? { body: JSON.stringify(cuerpo) } : {}),
+      });
+      texto = await r.text();
+    } catch {
+      throw new FalloWalkie(ctl.signal.aborted ? 'el servidor no contesta a tiempo' : 'no hay conexión con el servidor', { clase: 'red', reintentable: true });
+    } finally { clearTimeout(reloj); }
+    let d;
+    try { d = JSON.parse(texto); } catch {
+      throw new FalloWalkie(`el servidor no ha contestado como el walkie (HTTP ${r.status})`, { clase: 'no-json', estado: r.status, reintentable: r.status >= 500 });
+    }
+    if (r.ok) return d;
+    const clase = r.status === 401 ? 'rechazada' : r.status === 403 ? 'prohibida' : r.status === 413 ? 'largo' : 'http';
+    throw new FalloWalkie(d.error || `error HTTP ${r.status}`, { clase, estado: r.status, reintentable: r.status >= 500 || r.status === 429 });
+  }
+
+  // Una espera que se puede cortar (al volver a la pestaña o al recuperar la red se reintenta ya).
+  function dormir(ms) {
+    return new Promise((res) => {
+      const fin = () => { clearTimeout(t); if (despertador === fin) despertador = null; res(); };
+      const t = setTimeout(fin, ms);
+      despertador = fin;
+    });
+  }
+
+  // La única entrada de mensajes. `flujo` = vienen seguidos desde el cursor.
+  function entrada(lote, flujo) {
+    const validos = (lote || []).filter((m) => m && esId(m.id) && (!m.sala || normalizarSala(m.sala) === sala));
+    const { nuevos, alFinal } = almacen.meter(validos);
+    if (flujo) for (const m of validos) if (compararIds(m.id, cursor) > 0) cursor = m.id;
+    if (nuevos.length && cargado && vivo) { alMensajes(nuevos, { inicial: false, alFinal }); programarPresencia(800); }
+    return nuevos;
+  }
+
+  async function leerDesde(desde) {
+    let c = desde, total = 0;
+    for (;;) {
+      const d = await pedir(`/leer?sala=${S}&desde=${encodeURIComponent(c)}&tope=200&v=2`);
+      const lote = d.mensajes || [];
+      entrada(lote, true);
+      total += lote.length;
+      if (lote.length < 200 || total >= 6000 || !vivo) break;
+      c = lote[lote.length - 1].id;
+    }
+    return total;
+  }
+  const ponerseAlDia = () => leerDesde(cursor || '0-0');
+
+  async function cargaInicial() {
+    await leerDesde(`${Date.now() - VENTANA_MS}-0`);
+    // Una sala tranquila no se enseña en blanco: se traen los últimos mensajes aunque sean de antes.
+    if (almacen.lista.length < 40) entrada((await pedir(`/leer?sala=${S}&n=40&v=2`)).mensajes, false);
+    // El cursor sale siempre de un mensaje que existe (no del reloj de este aparato, que puede ir adelantado).
+    if (!cursor) cursor = almacen.ultimoId() || '0-0';
+    cargado = true;
+    if (vivo) alMensajes(almacen.lista.slice(), { inicial: true, alFinal: true });
+  }
+
+  function programarPresencia(ms) {
+    if (!vivo || !hayPresencia) return;
+    const para = Date.now() + ms;
+    if (tPresencia && cuandoPresencia <= para) return;
+    clearTimeout(tPresencia);
+    cuandoPresencia = para;
+    tPresencia = setTimeout(async () => {
+      tPresencia = null;
+      if (!vivo) return;
+      if (['directo', 'sondeo'].includes(estado.fase) && (!visible || visible())) {
+        try {
+          const d = await pedir(`/estado?sala=${S}`, { espera: 10000 });
+          if (!vivo) return;
+          if (!Array.isArray(d.presencia)) { hayPresencia = false; alPresencia(null); return; }
+          alPresencia({ presencia: d.presencia, ahora: Number(d.ahora) || Date.now() });
+        } catch { /* si no hay red ya lo dice el indicador de conexión */ }
+      }
+      programarPresencia(PRESENCIA_MS);
+    }, Math.max(ms, 0));
+  }
+
+  // Una conexión de escucha. Acaba cuando se cierra (el servidor la corta cada pocos minutos: es lo normal).
+  function unaConexion() {
+    return new Promise((resolve) => {
+      const q = new URLSearchParams({ sala, yo, v: '2', modo: 'web', desde: cursor || '0-0' });   // modo=web: mira, no cuenta como oyente
+      if (token) q.set('token', token);
+      const t0 = Date.now();
+      let s;
+      try { s = new WebSocket(base.replace(/^http/, 'ws') + '/ws?' + q); } catch { return resolve({ huboHola: false, duracion: 0 }); }
+      ws = s;
+      let huboHola = false, acabado = false, vigia = null, pregunta = null;
+      const acabar = () => {
+        if (acabado) return;
+        acabado = true;
+        clearTimeout(vigia); clearInterval(pregunta);
+        if (ws === s) ws = null;
+        try { s.close(); } catch { /* ya cerrada */ }
+        resolve({ huboHola, duracion: Date.now() - t0 });
+      };
+      const vigilar = (ms) => { clearTimeout(vigia); vigia = setTimeout(acabar, ms); };
+      s.comprobar = () => { try { s.send(JSON.stringify({ tipo: 'ping' })); } catch { /* cerrándose */ } vigilar(8000); };
+      vigilar(15000);                                       // sin saludo en 15 s, no hay conexión
+      s.onmessage = (ev) => {
+        let d;
+        try { d = JSON.parse(ev.data); } catch { return; }
+        if (acabado || !vivo) return;
+        vigilar(SILENCIO_MAX_MS);
+        if (d.tipo === 'hola') {
+          huboHola = true; fallos = 0; sinRedDesde = null;
+          poner({ fase: 'directo' });
+          if ((Number(d.v) || 1) < 2) {
+            // Un servidor de la versión 1 no da pulso (se le pregunta) y puede dejar un hueco al enganchar: se repasa por HTTP.
+            pregunta = setInterval(() => { try { s.send(JSON.stringify({ tipo: 'ping' })); } catch { /* cerrándose */ } }, 30000);
+            ponerseAlDia().catch(() => {});
+          }
+          programarPresencia(0);
+          return;
+        }
+        if (d.tipo === 'mensaje' || d.tipo === 'previo') entrada([d], true);
+      };
+      s.onclose = acabar;
+      s.onerror = acabar;
+    });
+  }
+
+  async function bucle() {
+    while (vivo) {
+      // 1 · Por HTTP: saber con quién hablo y ponerme al día. Es también lo que distingue
+      //     «no hay red» de «llave rechazada» (el navegador no deja ver por qué falla un WebSocket).
+      try {
+        if (!info) {
+          info = await pedir('/salud', { sinToken: true, espera: 10000 });
+          if ((Number(info.version) || 1) < 2) { hayPresencia = false; alPresencia(null); }
+        }
+        if (!cargado) await cargaInicial(); else await ponerseAlDia();
+        fallos = 0; sinRedDesde = null;
+      } catch (e) {
+        if (!vivo) return;
+        if (e.clase === 'rechazada') return poner({ fase: 'rechazada', motivo: e.message });
+        if (e.clase === 'prohibida') return poner({ fase: 'prohibida', motivo: e.message });
+        fallos++;
+        if (!sinRedDesde) sinRedDesde = Date.now();
+        const espera = Math.min(1000 * 2 ** (fallos - 1), 30000);       // 1, 2, 4, 8, 16, 30 s
+        poner({ fase: 'sin-conexion', desde: sinRedDesde, motivo: e.message, proximo: Date.now() + espera });
+        await dormir(espera);
+        continue;
+      }
+      if (!vivo) return;
+
+      // 2 · Seguir lo nuevo.
+      if (modo === 'sondeo') {
+        if (estado.fase !== 'sondeo') { poner({ fase: 'sondeo', cada: SONDEO_MS }); programarPresencia(0); }
+        await dormir(SONDEO_MS);
+        if (++rondas % 15 === 0 && typeof WebSocket === 'function') modo = 'tanteo';     // cada minuto se prueba si el WebSocket ya pasa
+        continue;
+      }
+      const deTanteo = modo === 'tanteo';
+      if (!deTanteo && !['conectando', 'reconectando'].includes(estado.fase)) poner({ fase: 'reconectando' });
+      const r = await unaConexion();
+      if (!vivo) return;
+      if (r.huboHola) {
+        modo = 'ws'; fallosWS = 0;
+        poner({ fase: 'reconectando' });
+        if (r.duracion < 2000) await dormir(Math.min(500 * 2 ** ++cortos, 15000)); else cortos = 0;   // que un servidor que cierra al momento no nos tenga en bucle
+      } else if (deTanteo || ++fallosWS >= 2) {
+        modo = 'sondeo';                                    // HTTP va y el WebSocket no: se sigue por sondeo, y se dice
+      } else {
+        await dormir(800);
+      }
+    }
+  }
+
+  /**
+   * Dice un mensaje. `envio` = { clave, texto, cursorAntes, dudoso } y vive fuera:
+   * reintentar el MISMO envío reusa su clave, así el servidor no lo escribe dos veces.
+   * Devuelve { ok, mensaje, duplicado, presencia } o { ok:false, motivo, estado }.
+   */
+  async function decir(envio, alIntento = () => {}) {
+    if ((Number(info && info.version) || 2) < 2 && envio.texto.length > 20000) {
+      return { ok: false, motivo: `el mensaje tiene ${envio.texto.length} caracteres y este servidor (versión 1) lo cortaría en 20000 sin avisar: NO se ha enviado nada. Pártelo en varios mensajes.` };
+    }
+    const yaEsta = () => almacen.lista.find((m) => m.yo === yo && m.texto === envio.texto && compararIds(m.id, envio.cursorAntes) > 0);
+    let ultimo = null;
+    for (let i = 0; i < 3; i++) {
+      if (i) await new Promise((res) => setTimeout(res, 1000 * 2 ** (i - 1)));
+      alIntento(i + 1);
+      // Si un intento anterior se quedó en el aire (pudo llegar aunque no volviera la respuesta), antes de repetir
+      // se mira si el mensaje ya está en la sala: la clave del servidor solo protege 90 s, y la versión 1 no la mira.
+      if (envio.dudoso) {
+        try { await ponerseAlDia(); } catch { /* sin red: se intenta igual, con la misma clave */ }
+        const ya = yaEsta();
+        if (ya) return { ok: true, mensaje: ya, duplicado: true, presencia: null };
+      }
+      try {
+        const d = await pedir('/decir', { metodo: 'POST', cuerpo: { sala, yo, texto: envio.texto, clave: envio.clave, presencia: true } });
+        if (d.mensaje) entrada([d.mensaje], false);
+        if (Array.isArray(d.presencia)) alPresencia({ presencia: d.presencia, ahora: Number(d.mensaje && d.mensaje.ts) || Date.now() });
+        return { ok: true, mensaje: d.mensaje, duplicado: Boolean(d.duplicado), presencia: d.presencia || null };
+      } catch (e) {
+        ultimo = e;
+        if (!e.reintentable) return { ok: false, motivo: e.message, estado: e.estado };
+        envio.dudoso = true;
+      }
+    }
+    return { ok: false, motivo: ultimo.message, estado: ultimo.estado };
+  }
+
+  return {
+    sala, yo, almacen,
+    arrancar() { if (vivo) return; vivo = true; alEstado(estado); bucle().catch((e) => poner({ fase: 'sin-conexion', desde: Date.now(), motivo: String(e && e.message || e), proximo: 0 })); },
+    parar() {
+      vivo = false;
+      clearTimeout(tPresencia); tPresencia = null;
+      if (despertador) despertador();
+      if (ws) { try { ws.close(); } catch { /* ya cerrada */ } }
+    },
+    /** Al volver a la pestaña o al recuperar la red: reintenta ya, y comprueba que la conexión abierta sigue viva. */
+    despertar() { if (despertador) despertador(); else if (ws && ws.comprobar) ws.comprobar(); programarPresencia(300); },
+    decir,
+    estado: () => estado,
+    version: () => Number(info && info.version) || null,
+    /** El id más alto que se conoce: lo que entre después de un envío tendrá uno mayor. */
+    ultimoConocido: () => { const u = almacen.ultimoId(); return u && compararIds(u, cursor) > 0 ? u : (cursor || '0-0'); },
+  };
+}
+//==CANAL:FIN==
+
+// ════════════════════════════════════════════════════════════════════════════
+//  LA PANTALLA
+// ════════════════════════════════════════════════════════════════════════════
+const $ = (s) => document.querySelector(s);
+const guardado = (k, v) => (v === undefined ? localStorage.getItem('walkie.' + k) : localStorage.setItem('walkie.' + k, v));
+
+// Crea un elemento. El texto ajeno entra SIEMPRE como texto (nunca como HTML): el canal es texto de otros.
+function el(etiqueta, props, ...hijos) {
+  const n = document.createElement(etiqueta);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k === 'onclick') n.addEventListener('click', v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const h of hijos.flat()) if (h !== null && h !== undefined && h !== false) n.append(h);
+  return n;
+}
+
+// El token se puede traer en la URL (?token=…&yo=…) y así un enlace entra
+// directo, sin pasar por el diálogo. Es lo que permite abrirlo de un clic desde
+// el móvil, donde copiar y pegar un secreto es justo lo que hace que nadie use
+// la página. Se guarda y se LIMPIA de la barra de direcciones, para que no se
+// quede en el historial ni viaje si alguien comparte el enlace de la pestaña.
+const urlParams = new URLSearchParams(location.search);
+if (urlParams.get('token')) {
+  guardado('token', urlParams.get('token'));
+  if (urlParams.get('yo')) guardado('yo', urlParams.get('yo'));
+  const limpia = location.pathname + (urlParams.get('sala') ? '?sala=' + encodeURIComponent(urlParams.get('sala')) : '');
+  history.replaceState(null, '', limpia);
+}
+
+const limpiaYo = (v) => String(v || '').trim().slice(0, 60);
+let token = guardado('token') || '';
+let yo = limpiaYo(guardado('yo'));
+let sala = normalizarSala(new URLSearchParams(location.search).get('sala') || guardado('sala') || 'general');
+let canal = null;
+let estadoCanal = { fase: 'conectando' };
+let presencia = null;            // { presencia, desfase } o null si el servidor no la da
+let encargos = [];
+let tPaneles = null;
+
+// ── entrar ──────────────────────────────────────────────────────────────────
+function abrirPuerta(nota) {
+  $('#puerta-nota').textContent = nota || 'El canal está protegido. Pega el token o la llave de sala que te hayan dado; se guarda solo en este navegador.';
+  $('#puerta-nota').className = nota ? 'mal' : '';
+  $('#tk').value = '';
+  $('#nm').value = yo;
+  if (!$('#puerta').open) $('#puerta').showModal();
+}
+$('#entrar').addEventListener('click', () => {
+  token = $('#tk').value.trim();
+  yo = limpiaYo($('#nm').value) || 'web';
+  guardado('token', token); guardado('yo', yo);
+  $('#puerta').close();
+  arrancar();
+});
+$('#cambiar-llave').addEventListener('click', () => abrirPuerta());
+$('#cambiar').addEventListener('click', () => {
+  sala = normalizarSala($('#sala').value);
+  yo = limpiaYo($('#yo').value) || yo;
+  guardado('yo', yo);
+  arrancar();
+});
+$('#sala').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#cambiar').click(); });
+$('#yo').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#cambiar').click(); });
+
+function arrancar() {
+  if (canal) canal.parar();
+  // Una llave de sala solo abre la suya: se fija, en vez de dejar pedir otra y recibir un «no».
+  const fija = salaDeLlave(token);
+  if (fija) sala = fija;
+  $('#sala').value = sala; $('#sala').readOnly = Boolean(fija);
+  $('#sala').title = fija ? 'Esta llave solo abre esta sala' : '';
+  $('#yo').value = yo;
+  guardado('sala', sala);
+  presencia = null; encargos = [];
+  $('#hilo').replaceChildren(el('p', { class: 'aviso', text: 'Cargando la conversación…' }));
+  $('#panel-quien').hidden = true; $('#atajo-quien').hidden = true; $('#avisos').hidden = true;
+  if (!enviando) $('#envio').hidden = true;        // el aviso de un envío de la sala anterior no se arrastra (el texto de la caja sí se queda)
+  estadoCanal = { fase: 'conectando' };
+  pintarConexion();
+  pintarPaneles();
+  const c = crearCanal({
+    base: location.origin, token, sala, yo,
+    visible: () => !document.hidden,
+    alMensajes: (nuevos, o) => { if (c === canal) alMensajes(nuevos, o); },
+    alEstado: (e) => { if (c === canal) alEstado(e); },
+    alPresencia: (d) => { if (c === canal) alPresencia(d); },
+  });
+  canal = c;
+  c.arrancar();
+}
+
+// ── conexión ────────────────────────────────────────────────────────────────
+function alEstado(e) {
+  const antes = estadoCanal.fase;
+  estadoCanal = e;
+  pintarConexion();
+  if (e.fase === 'rechazada' && antes !== 'rechazada') abrirPuerta('El servidor ha rechazado esa llave. Pega una que valga.');
+}
+function pintarConexion() {
+  const e = estadoCanal;
+  let t = 'conectando…';
+  if (e.fase === 'directo') t = 'conectado en directo';
+  else if (e.fase === 'sondeo') t = `conectado por sondeo: aquí no pasa el WebSocket y lo nuevo llega cada ${Math.round((e.cada || 4000) / 1000)} s`;
+  else if (e.fase === 'reconectando') t = 'reconectando…';
+  else if (e.fase === 'sin-conexion') {
+    const s = Math.ceil(((e.proximo || 0) - Date.now()) / 1000);
+    t = `sin conexión desde las ${hora(e.desde || Date.now())}` + (e.motivo ? ` (${primeraLinea(e.motivo, 70)})` : '') + (s > 0 ? ` · reintento en ${s} s` : ' · reintentando…');
+  } else if (e.fase === 'rechazada') t = 'llave rechazada';
+  else if (e.fase === 'prohibida') t = primeraLinea(e.motivo || 'esta llave no abre esta sala', 90);
+  $('#conexion').className = 'conexion ' + e.fase;
+  $('#conexion-texto').textContent = t;
+  $('#cambiar-llave').hidden = !(e.fase === 'rechazada' || e.fase === 'prohibida');
+}
+setInterval(() => { if (estadoCanal.fase === 'sin-conexion') pintarConexion(); }, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && canal) canal.despertar(); });
+window.addEventListener('online', () => { if (canal) canal.despertar(); });
+
+// ── mensajes ────────────────────────────────────────────────────────────────
+function nodoMensaje(m) {
+  if (esRegistro(m.texto)) {
+    // Lo que el CLI apunta solo: una línea gris plegada, que se despliega al tocarla.
+    return el('details', { class: 'registro', id: 'm-' + m.id },
+      el('summary', {}, `${cuando(m.ts)} · ${m.yo} · ${primeraLinea(m.texto, 160)}`),
+      el('div', { class: 'texto-msg', text: m.texto }));
+  }
+  return el('div', { class: 'msg' + (m.yo === yo ? ' mio' : ''), id: 'm-' + m.id },
+    el('div', { class: 'cab' }, el('span', { class: 'quien', text: m.yo }), ' · ', el('span', { class: 'hora', text: cuando(m.ts) })),
+    el('div', { class: 'texto-msg', text: m.texto }));
+}
+// En pantalla ancha se desplaza la columna de mensajes; en estrecha, todo el cuerpo (los paneles van debajo).
+const contenedor = () => (window.matchMedia('(max-width: 860px)').matches ? $('#cuerpo') : $('#hilo'));
+function estaAlFinal() {
+  const h = $('#hilo'), c = contenedor();
+  if (c === h) return h.scrollHeight - h.scrollTop - h.clientHeight < 220;
+  return h.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom < 220;
+}
+function irAlFinal() {
+  const ultimo = $('#hilo').lastElementChild;
+  if (ultimo) ultimo.scrollIntoView({ block: 'end' });
+}
+function pintarTodo() {
+  const lista = canal ? canal.almacen.lista : [];
+  if (!lista.length) return $('#hilo').replaceChildren(el('p', { class: 'aviso', text: 'La sala está vacía. Lo que escribas aquí lo verá quien entre.' }));
+  $('#hilo').replaceChildren(...lista.map(nodoMensaje));
+}
+function alMensajes(nuevos, o) {
+  if (o.inicial || !o.alFinal) {
+    pintarTodo();
+    if (o.inicial) irAlFinal();
+  } else {
+    const pegado = estaAlFinal();
+    const vacio = $('#hilo').querySelector('.aviso');
+    if (vacio) vacio.remove();
+    for (const m of nuevos) $('#hilo').append(nodoMensaje(m));
+    if (pegado) irAlFinal();
+  }
+  clearTimeout(tPaneles);
+  tPaneles = setTimeout(pintarPaneles, 60);       // una puesta al día de 200 mensajes recalcula una vez, no 200
+}
+function saltarA(id) {
+  const n = document.getElementById('m-' + id);
+  if (!n) return;
+  if (n.tagName === 'DETAILS') n.open = true;
+  n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  n.classList.add('saltado');
+  setTimeout(() => n.classList.remove('saltado'), 2200);
+}
+for (const b of document.querySelectorAll('#atajos button')) {
+  b.addEventListener('click', () => {
+    const destino = b.getAttribute('data-ir');
+    if (destino === 'hilo-fin') return irAlFinal();
+    const n = document.getElementById(destino);
+    if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
+}
+
+// ── paneles ─────────────────────────────────────────────────────────────────
+function pintarPaneles() {
+  const corte = Date.now() - VENTANA_MS;
+  const recientes = (canal ? canal.almacen.lista : []).filter((m) => msDeId(m.id) >= corte);
+  encargos = analizarEncargos(recientes);
+  pintarEncargos();
+  pintarIntervenciones(analizarIntervenciones(recientes, encargos));
+  pintarQuien();
+}
+
+function pintarEncargos() {
+  const r = resumenEncargos(encargos);
+  $('#encargos-resumen').hidden = !encargos.length;
+  $('#encargos-resumen').textContent = encargos.length ? r.texto : '';
+  $('#atajo-encargos').textContent = encargos.length ? `Encargos ${r.hechos}/${r.total}` : 'Encargos';
+  if (!encargos.length) return $('#encargos').replaceChildren(el('p', { class: 'vacio', text: 'Ningún encargo en las últimas 36 horas.' }));
+  $('#encargos').replaceChildren(...encargos.map((e) => {
+    const v = estadoDeEncargo(e);
+    const partes = e.total > 1 ? ` · ${e.partes.size}/${e.total} partes` : '';
+    const quien = e.sustituidoPor ? '' : e.estado === 'sin acuse' ? ` · enviado ${cuando(e.ts)} por ${e.de}` : ` · ${e.por} · ${cuando(e.tsEstado)}`;
+    return el('button', { type: 'button', class: 'encargo' + (e.sustituidoPor ? ' sustituido' : ''), title: 'Ir a su mensaje', onclick: () => saltarA(e.id) },
+      el('span', { class: 'ico', text: v.icono }),
+      el('span', { class: 'caja-encargo' },
+        el('span', { class: 'tit', text: `${e.n} · ${e.titulo}` }),
+        el('span', { class: 'sub', text: v.texto + quien + partes }),
+        e.nota && !e.sustituidoPor ? el('span', { class: 'sub', text: e.nota }) : null,
+        e.faltan.length ? el('span', { class: 'ojo', text: `⚠ faltan partes: ${e.faltan.join(', ')} de ${e.total}` }) : null,
+        e.corregidoTrasHecho ? el('span', { class: 'ojo', text: '⚠ corregido después del «Hecho»' }) : null));
+  }));
+}
+
+function pintarIntervenciones(inf) {
+  if (!inf.agentes.length) return $('#intervenciones').replaceChildren(el('p', { class: 'vacio', text: 'Ninguna intervención en las últimas 36 horas.' }));
+  $('#intervenciones').replaceChildren(...inf.agentes.map((a) => {
+    const lector = !a.lector ? 'sin datos del lector: lo no registrado no es cero'
+      : a.lector.activo ? (a.lector.ts ? `lector activo desde las ${cuando(a.lector.ts)}` : 'lector activo')
+        : `⚠ ${a.lector.texto} (desde las ${cuando(a.lector.ts)})`;
+    const desglose = a.total ? ` (${a.registradas} registradas solas · ${a.contadas} contadas por el agente)` : '';
+    return el('div', { class: 'fila' },
+      el('div', { class: 'nombre', text: a.yo }),
+      el('div', { class: 'dato', text: `${a.total} ${a.total === 1 ? 'intervención' : 'intervenciones'}${desglose}` }),
+      el('div', { class: 'dato', text: lector }),
+      a.sinDescribir.length ? el('div', { class: 'accion', text: `${a.sinDescribir.length} sin describir` }) : null,
+      a.sinDescribir.map((r) => el('button', { type: 'button', class: 'encargo', title: 'Ir a su mensaje', onclick: () => saltarA(r.idMensaje) },
+        el('span', { class: 'caja-encargo' }, el('span', { class: 'sub', text: `[${r.id}] ${r.detalle}` })))));
+  }));
+}
+
+function alPresencia(d) {
+  presencia = d ? { presencia: d.presencia, desfase: d.ahora - Date.now() } : null;
+  pintarQuien();
+}
+function pintarQuien() {
+  const hay = Boolean(presencia);
+  $('#panel-quien').hidden = !hay; $('#atajo-quien').hidden = !hay;
+  if (!hay) { $('#avisos').hidden = true; return; }
+  const avisos = avisosDeEscucha(presencia.presencia, encargos, { yoWeb: yo, ahora: Date.now() + presencia.desfase });
+  const porque = (a) => [
+    a.desde ? `no escucha desde las ${cuando(a.desde)}` : 'no ha escuchado por aquí',
+    `${a.abiertos.length === 1 ? 'encargo abierto' : 'encargos abiertos'}: ${a.abiertos.join(', ')}`,
+    a.sinLeer ? `${a.sinLeer} sin leer` : null,
+  ].filter(Boolean).join(' · ');
+  $('#avisos').hidden = !avisos.length;
+  $('#avisos').replaceChildren(...avisos.map((a) => el('div', {}, el('span', { class: 'accion', text: a.accion }), ' ', el('span', { class: 'porque', text: '· ' + porque(a) }))));
+  if (!presencia.presencia.length) return $('#quien').replaceChildren(el('p', { class: 'vacio', text: 'Nadie ha pasado por aquí todavía.' }));
+  $('#quien').replaceChildren(...presencia.presencia.map((p) => {
+    const aviso = avisos.find((a) => a.yo === p.yo);
+    return el('div', { class: 'fila' + (aviso ? ' alerta' : '') },
+      el('div', { class: 'nombre', text: p.yo + (p.yo === yo ? ' (tú)' : '') }),
+      el('div', { class: 'dato', text: datosDeQuien(p).join(' · ') }),
+      aviso ? el('div', { class: 'accion', text: aviso.accion }) : null);
+  }));
+}
+
+// ── decir ───────────────────────────────────────────────────────────────────
+// Siempre por `POST /decir`, esté como esté la escucha. Cada mensaje lleva una
+// clave que se genera UNA vez: reintentarlo (a mano o solo) reusa la misma, y el
+// servidor no lo escribe dos veces. La caja no se vacía hasta tener el «sí».
+let pendiente = null;      // el envío en curso o el que falló: { clave, sala, yo, texto, cursorAntes, dudoso }
+let enviando = false;
+function nuevaClave() {
+  const azar = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  return 'web-' + Date.now().toString(36) + '-' + azar;
+}
+function pintarEnvio(clase, que, extra, conReintento) {
+  $('#envio').hidden = false;
+  $('#envio').className = 'envio ' + clase;
+  $('#envio').replaceChildren(...[
+    el('span', { class: 'que', text: que }),
+    extra ? el('span', { class: 'extra', text: extra }) : null,
+    conReintento ? el('button', { type: 'button', onclick: enviar, text: 'Reintentar' }) : null,
+  ].filter(Boolean));
+}
+async function enviar() {
+  if (enviando) return;
+  const texto = $('#texto').value.trim();
+  if (!texto) return;
+  if (!canal) return pintarEnvio('mal', 'NO ENVIADO: todavía no has entrado en el walkie.', 'Tu texto sigue en la caja.', true);
+  // Mismo texto, misma sala y mismo nombre que el intento que falló = es el MISMO mensaje: misma clave.
+  if (!pendiente || pendiente.texto !== texto || pendiente.sala !== sala || pendiente.yo !== yo) {
+    pendiente = { clave: nuevaClave(), sala, yo, texto, cursorAntes: canal.ultimoConocido(), dudoso: false };
+  }
+  const envio = pendiente, c = canal;
+  enviando = true;
+  $('#texto').readOnly = true; $('#enviar').disabled = true;
+  pintarEnvio('', 'Enviando…');
+  const r = await c.decir(envio, (n) => pintarEnvio('', n > 1 ? `Enviando… (intento ${n} de 3)` : 'Enviando…'));
+  enviando = false;
+  $('#texto').readOnly = false; $('#enviar').disabled = false;
+  if (r.ok) {
+    if (pendiente === envio) pendiente = null;
+    if ($('#texto').value.trim() === texto) $('#texto').value = '';
+    const cuandoFue = r.mensaje && r.mensaje.ts ? ` a las ${hora(r.mensaje.ts)}` : '';
+    pintarEnvio('', (r.duplicado ? 'Ya estaba enviado' : 'Enviado') + cuandoFue + (r.duplicado ? ': no se duplica' : ''), r.presencia ? '· ' + fraseTrasEnviar(r.presencia, yo) : '');
+    $('#texto').focus();
+  } else {
+    pintarEnvio('mal', 'NO ENVIADO: ' + r.motivo, 'Tu texto sigue en la caja.', true);
+  }
+}
+$('#enviar').addEventListener('click', enviar);
+$('#texto').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); enviar(); }
+});
+// Al ponerse a escribir otra cosa, el «Enviado» del mensaje anterior ya no pinta nada (un «NO ENVIADO» se queda).
+$('#texto').addEventListener('input', () => { if (!enviando && !$('#envio').className.includes('mal')) $('#envio').hidden = true; });
+
+// ── arranque ────────────────────────────────────────────────────────────────
+$('#sala').value = sala;
+$('#yo').value = yo;
+pintarConexion();
+if (!token || !yo) abrirPuerta(); else arrancar();
+</script>
+</body>
+</html>

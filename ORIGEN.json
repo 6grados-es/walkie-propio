@@ -1,0 +1,1 @@
+{"paquete":"walkie-propio","version":"1.0.0","fecha":"2026-12-23","origen":[{"repo":"walkie","rama":"main","commit":"1b7a1ea","archivos":["cli/walkie.mjs","api/index.js","lib/bus.js","public/index.html","package.json","package-lock.json","vercel.json"]}]}

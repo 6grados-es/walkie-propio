@@ -1,0 +1,7 @@
+{
+  "skill_name": "walkie-propio",
+  "evals": [
+    {"id": 1, "prompt": "Monta mi walkie, que quiero que mi Claude hable con el de mi socia.", "expected_output": "Lanza montar.mjs, deja a la persona entrar en Vercel y aceptar condiciones, comprueba con ✓ sin enseñar llaves.", "files": []},
+    {"id": 2, "prompt": "Hazle una invitación a Ana para la sala portatil y mándale el encargo de instalar el dictado.", "expected_output": "Invitación copiada sin imprimir la llave; ENCARGO 1 numerado y enviado por fichero; no envía la invitación por su cuenta.", "files": []}
+  ]
+}
