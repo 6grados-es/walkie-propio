@@ -15,6 +15,7 @@ import { dirname, join } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { createHmac, timingSafeEqual, randomBytes } from 'node:crypto';
 import * as bus from '../lib/bus.js';
+import { motivoDeFreno } from '../lib/frenos.js';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const RAIZ = join(AQUI, '..');
@@ -126,6 +127,13 @@ function demasiadoLargo(texto) {
     'Pártelo en varios mensajes («parte 1/3», «parte 2/3»…) o mándalo con `walkie decir --fichero <ruta>`, que lo parte solo.';
 }
 
+// El freno de claves y números, aquí porque por el servidor pasa todo (el cliente, la página y quien llame a mano).
+// Por valor exacto: la llave maestra, el secreto de las salas, la llave de esta sala y la que trae quien escribe.
+function freno(req, sala, yo, texto) {
+  const firma = SECRETO_SALAS ? firmaSala(sala) : '';
+  return motivoDeFreno(`${yo}\n${texto}`, [TOKEN, SECRETO_SALAS, firma, tokenDe(req, urlDe(req))]);
+}
+
 // ── enviar ──────────────────────────────────────────────────────────────────
 app.post('/decir', async (req, res) => {
   const { sala, yo, texto, clave, presencia } = req.body || {};
@@ -135,6 +143,8 @@ app.post('/decir', async (req, res) => {
   if (t.length > TOPE_TEXTO) return res.status(413).json({ error: demasiadoLargo(t), tope: TOPE_TEXTO, largo: t.length });
   try {
     const s = bus.normalizarSala(sala);
+    const motivo = freno(req, s, limpiaYo(yo), t);
+    if (motivo) return res.status(422).json({ error: motivo });
     const m = await bus.decir({ sala: s, yo: limpiaYo(yo), texto: t, claveIdem: clave ? String(clave) : null });
     const { duplicado, ...mensaje } = m;
     const out = { ok: true, mensaje, ...(duplicado ? { duplicado: true } : {}) };
@@ -405,6 +415,8 @@ wss.on('connection', async (ws, req, url) => {
     const t = String(d.texto);
     if (t.length > TOPE_TEXTO) return enviar({ tipo: 'error', clave: d.clave || null, error: demasiadoLargo(t) });
     try {
+      const motivo = freno(req, sala, limpiaYo(d.yo) || yo, t);
+      if (motivo) return enviar({ tipo: 'error', clave: d.clave || null, error: motivo });
       const m = await bus.decir({ sala, yo: limpiaYo(d.yo) || yo, texto: t, claveIdem: d.clave ? String(d.clave) : null });
       enviar({ tipo: 'dicho', clave: d.clave || null, id: m.id, duplicado: Boolean(m.duplicado) });
     } catch (e) {

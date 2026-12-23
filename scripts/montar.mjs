@@ -20,7 +20,7 @@ function vercel(orden, { entrada, callado = true } = {}) {
   return { bien: r.status === 0, salida: `${r.stdout || ''}\n${r.stderr || ''}`, stdout: r.stdout || '', falta: r.error?.code === 'ENOENT' };
 }
 function tuTurno(titulo, orden) {
-  console.log(`\nTE TOCA A TI · ${titulo}\n\n  Abre la Terminal (en Windows, PowerShell), pega esto línea a línea y contesta lo que pregunte:\n`);
+  console.log(`\nTE TOCA A TI · ${titulo}\n\n  Abre ${WIN ? 'PowerShell' : 'la Terminal'}, pega esto línea a línea y contesta lo que pregunte:\n`);
   console.log(`cd "${RAIZ}"`);
   console.log(`${orden}${scope ? ' --scope ' + scope : ''}`);
   console.log('\nCuando acabe, dile a tu Claude: «ya está». Él vuelve a lanzar el montaje y sigue desde aquí.');

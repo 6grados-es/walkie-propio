@@ -1,9 +1,10 @@
 {
   "name": "walkie-propio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test pruebas/frenos.test.mjs" },
   "dependencies": {
     "express": "^5.1.0",
     "ws": "^8.18.3",
