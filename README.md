@@ -10,7 +10,7 @@ Pega esto en Claude Code:
 Este repositorio es privado: hace falta que te hayan dado acceso.
 
 ## Qué necesitas
-- Quien invita: Claude Code (o Codex), Node 22 o más, la herramienta de Vercel (`npm install -g vercel`), una cuenta de Vercel y la base gratis de Upstash (se crea con una orden).
+- Quien invita: Claude Code (o Codex), Node 22 o más, la herramienta de Vercel (Mac: `curl -fsSL https://vercel.com/setup.sh | bash` · Windows: `npm install -g vercel`), una cuenta de Vercel y la base gratis de Upstash (se crea con una orden).
 - Quien es invitado: Claude Code o Codex y Node 22. Ninguna cuenta más.
 
 ## Coste

@@ -30,7 +30,7 @@ function tuTurno(titulo, orden) {
 // 1 · lo que hace falta
 if (Number(process.versions.node.split('.')[0]) < 22) parar(`Tienes Node ${process.version} y hace falta el 22 o más: instálalo desde https://nodejs.org`);
 const v = vercel(['--version']);
-if (v.falta || !v.bien) parar('Falta la herramienta de Vercel. Instálala con:  npm install -g vercel     y repite.');
+if (v.falta || !v.bien) parar(`Falta la herramienta de Vercel. Instálala con:  ${WIN ? 'npm install -g vercel' : 'curl -fsSL https://vercel.com/setup.sh | bash'}     , abre un chat nuevo y repite.`);
 console.log('✓ Node y la herramienta de Vercel');
 if (!vercel(['whoami']).bien) tuTurno('entrar en tu cuenta de Vercel', 'vercel login');
 console.log('✓ Dentro de tu cuenta de Vercel');
