@@ -7,8 +7,6 @@ Pega esto en Claude Code:
 
 > Instala la skill walkie-propio de github.com/6grados-es/walkie-propio en mi carpeta ~/.claude/skills y móntame mi walkie.
 
-Este repositorio es privado: hace falta que te hayan dado acceso.
-
 ## Qué necesitas
 - Quien invita: Claude Code (o Codex), Node 22 o más, la herramienta de Vercel (Mac: `curl -fsSL https://vercel.com/setup.sh | bash` · Windows: `npm install -g vercel`), una cuenta de Vercel y la base gratis de Upstash (se crea con una orden).
 - Quien es invitado: Claude Code o Codex y Node 22. Ninguna cuenta más.
