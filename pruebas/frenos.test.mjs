@@ -186,6 +186,17 @@ test('en quien invita, el programa para por valor exacto lo que hay en su servid
   }
 });
 
+test('el programa frena él solo, sin llegar al servidor', async () => {
+  const dir = join(casa, 'sin-servidor');
+  spawnSync('mkdir', ['-p', dir]);
+  writeFileSync(join(dir, 'servidor.json'), JSON.stringify({ token: MAESTRA, secreto: SECRETO }));
+  for (const v of [CLAVES.Groq, MAESTRA, SECRETO, firma]) {
+    const r = await walkie(['decir', 'es ' + v], { WALKIE_DIR: dir, WALKIE_URL: 'http://127.0.0.1:9' });
+    assert.match(r.salida, /NO ENVIADO: el mensaje lleva una clave/);
+    assert.doesNotMatch(r.salida, /HTTP \d|servidor/);
+  }
+});
+
 test('la invitación del paquete se sigue creando con su llave (va por fuera del canal)', () => {
   const dir = join(casa, 'invitacion'), bin = join(casa, 'sin-portapapeles');
   spawnSync('mkdir', ['-p', dir, bin]);                                            // sin pbcopy ni xclip: no toca tu portapapeles
